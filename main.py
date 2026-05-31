@@ -1,6 +1,6 @@
 import os
 import json
-from api import is_live, get_stream_url, get_name, my_request
+from api import is_live, get_stream_url, get_name, my_request, BilibiliApiError, InvalidRoomError, NetworkError, RateLimitError
 
 import traceback
 import sys
@@ -69,8 +69,23 @@ def __main__(id,filename):
         try:
             live_status = is_live(int(_id))
             print('live_status:', live_status)
+        except InvalidRoomError as e:
+            print("Invalid room ID: %s" % e)
+            return
+        except RateLimitError as e:
+            print("Rate limited, waiting 30s: %s" % e)
+            time.sleep(30)
+            continue
+        except NetworkError as e:
+            print("Network error: %s" % e)
+            time.sleep(5)
+            continue
+        except BilibiliApiError as e:
+            print("API error: %s" % e)
+            time.sleep(5)
+            continue
         except Exception as e:
-            print(e)
+            print("Unexpected error: %s" % e)
             continue
 
         if live_status == False:
@@ -89,6 +104,11 @@ def __main__(id,filename):
                     continue
 
                 record(real_url, filename, headers)
-            except:
-                pass
+            except RateLimitError as e:
+                print("Rate limited during stream fetch, waiting 30s: %s" % e)
+                time.sleep(30)
+            except BilibiliApiError as e:
+                print("API error during stream fetch: %s" % e)
+            except Exception as e:
+                print("Unexpected error during stream fetch: %s" % e)
         time.sleep(1)
